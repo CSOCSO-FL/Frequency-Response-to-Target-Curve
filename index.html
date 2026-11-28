@@ -15,8 +15,8 @@
 <p><b>REW export settings:</b> Select <b>Use custom smoothing → 1/6 smoothing</b>, check <b>Do not include any comments or headers in the export</b>, and check <b>Do not include phase in the export</b>. Export units: <b>SPL</b>; delimiter: <b>Space</b>; number format: <b>REW export format</b>.</p>
 <h2>1. Frequency response</h2>
 <textarea id="input" spellcheck="false" placeholder="Paste REW frequency and SPL values here:&#10;15.00 70.21&#10;15.11 70.32&#10;20.00 78.5&#10;40.00 79.2&#10;80.00 75.1"></textarea>
-<div class="controls"><button id="upload">Open REW TXT file</button><input type="file" id="file" accept=".txt,.csv,.dat,.frd,.targetcurve,text/plain"><button id="clear">Clear</button></div>
-<div class="hint">Upload a REW TXT file or paste frequency and SPL values. Your measurement must include the full 500–2,000 Hz range.</div>
+<div class="controls"><button id="upload">Open REW TXT files</button><input multiple type="file" id="file" accept=".txt,.csv,.dat,.frd,.targetcurve,text/plain"><button id="clear">Clear</button></div>
+<label id="batchPicker" class="hidden">Selected measurement<select id="measurement"></select></label><div class="hint">Upload one or more REW TXT files or paste frequency and SPL values. Your measurement must include the full 500–2,000 Hz range.</div>
 <h2>2. Conversion settings</h2>
 <div class="fields">
 <label>Breakpoints per octave<select id="density"><option value="6">6</option><option value="18" selected>18</option><option value="36">36</option></select></label>
@@ -29,7 +29,7 @@
 <p class="hint">These controls reshape the normalized frequency response by adding dB adjustments, especially for adjusting the high-frequency roll-off. Feel free to experiment, but I recommend leaving the low frequencies unchanged for now. I use this section to give my speakers more treble roll-off. As a starting point, try setting <b>High transition to −0.5 dB</b> and <b>Treble / end to −3 dB</b>. Also try <b>Curved</b> treble transition.</p>
 <div class="shape-grid"><div class="shape-card"><b>Bass / start</b><label>Frequency (Hz)<input id="shapeStart" type="number" min="0.01" step="any" value="20"></label><label>Adjustment (dB)<input id="gainStart" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>Low transition</b><label>Frequency (Hz)<input id="shapeLow" type="number" min="0.01" step="any" value="1000"></label><label>Adjustment (dB)<input id="gainLow" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>High transition</b><label>Frequency (Hz)<input id="shapeHigh" type="number" min="0.01" step="any" value="4000"></label><label>Adjustment (dB)<input id="gainHigh" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>Treble / end</b><label>Frequency (Hz)<input id="shapeEnd" type="number" min="0.01" step="any" value="20000"></label><label>Adjustment (dB)<input id="gainEnd" type="number" step="0.5" value="0"></label></div></div><div class="fields shape-selectors" style="margin-top:12px"><label>Bass transition<select id="typeLow"><option value="log">Log-linear</option><option value="curved" selected>Curved</option><option value="linear">Linear</option><option value="cosine">Cosine</option></select></label><label>Midrange transition<select id="typeMid"><option value="log">Log-linear</option><option value="curved">Curved</option><option value="linear" selected>Linear</option><option value="cosine">Cosine</option></select></label><label>Treble transition<select id="typeHigh"><option value="log">Log-linear</option><option value="curved">Curved</option><option value="linear" selected>Linear</option><option value="cosine">Cosine</option></select></label></div><p class="hint">Adjustments below the Start frequency and above the End frequency stay at the entered dB values, within your selected output range.</p>
 <div class="controls"><button id="resetShape">Reset shaping to neutral</button></div>
-<div class="controls"><button class="primary" id="generate">Generate target curve</button></div>
+<div class="controls"><button class="primary" id="generate">Generate target curve</button><button id="generateAll" class="hidden">Generate all &amp; download ZIP</button></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div id="result" class="hidden">
 <h2>4. Original vs. adjusted target</h2>
@@ -45,9 +45,9 @@
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id);let saved=null,sourceBaseName='';
+const $=id=>document.getElementById(id);let saved=null,sourceBaseName='',measurements=[],active=-1;
 function sourceBase(filename){return filename.replace(/\.[^.]+$/, '')||filename;}
-function exportName(base,kind){return (base||'REW')+'_shaped_'+(kind==='target'?'target_curve.targetcurve':'frequency_dB.txt');}
+function exportName(base,kind){return (base||'REW')+(kind==='target'?'.targetcurve':'_frequency_dB.txt');}
 function fmt(x,n){return (Math.abs(x)<0.5*Math.pow(10,-n)?0:x).toFixed(n)}
 function fail(msg){$('status').textContent=msg;$('status').className='status error';$('result').classList.add('hidden')}
 function parseResponse(text){
@@ -199,9 +199,8 @@ function shapeOffset(f,c){
 function resetShape(){for(const [id,value] of Object.entries({shapeStart:20,shapeLow:1000,shapeHigh:4000,shapeEnd:20000,gainStart:0,gainLow:0,gainHigh:0,gainEnd:0,typeLow:'curved',typeMid:'linear',typeHigh:'linear'}))$(id).value=value;if($('input').value.trim())generate();else invalidateShape();}
 function invalidateShape(){if(saved){$('status').textContent='Settings changed. Graph and downloads still show the last generated curve. Click Generate to apply changes.';$('status').className='status';}}
 
-function generate(){
- try{
-  const ps=parseResponse($('input').value),avg=avgLog(ps),density=Number($('density').value),decimal=Number($('precision').value);
+function calculate(text,base){
+  const ps=parseResponse(text),avg=avgLog(ps),density=Number($('density').value),decimal=Number($('precision').value);
   const requestedLo=Number($('minf').value),requestedHi=Number($('maxf').value);
   if(!Number.isFinite(requestedLo)||!Number.isFinite(requestedHi)||requestedLo<=0||requestedLo>=requestedHi)throw Error('Enter a valid lower and upper frequency range.');
   const lo=Math.max(requestedLo,ps[0][0]),hi=Math.min(requestedHi,ps.at(-1)[0]);
@@ -209,11 +208,16 @@ function generate(){
   const shaping=shapeSettings();
   const sampled=sample(ps,lo,hi,density,avg).map(([f,v])=>[f,v+shapeOffset(f,shaping)]),normal=ps.map(([f,v])=>[f,v-avg]);
   if(sampled.some(p=>!Number.isFinite(p[1])))throw Error('Curve shaping produced an invalid level. Check frequencies and gains.');
-  const name=(sourceBaseName||'REW response')+' - shaped target - '+density+' breakpoints per octave';
+  const name=(base||'REW response')+' - shaped target - '+density+' breakpoints per octave';
   const pairs=sampled.map(([f,v])=>`${fmt(f,2)} ${fmt(v,decimal)}`);
   const output=['NAME',name,'DEVICENAME','Unnamed','BREAKPOINTS',...pairs,'LOWLIMITHZ',fmt(lo,2),'HIGHLIMITHZ',fmt(hi,2)].join('\n');
   let maxErr=0;for(const [f,v] of normal)if(f>=lo&&f<=hi)maxErr=Math.max(maxErr,Math.abs(v+shapeOffset(f,shaping)-interp(sampled,f)));
-  saved={output,pairs:pairs.join('\n')+'\n',sourceBaseName};
+  return {output,pairs:pairs.join('\n')+'\n',sourceBaseName:base,avg,sampled,normal,lo,hi,maxErr,requestedLo,requestedHi};
+}
+function generate(){
+ try{
+  saved=calculate($('input').value,sourceBaseName);
+  const {output,avg,sampled,normal,lo,hi,maxErr,requestedLo,requestedHi}=saved;
   $('out').value=output;$('avg').textContent=fmt(avg,2)+' dB';$('points').textContent=sampled.length;
   $('range').textContent=fmt(lo,0)+'–'+fmt(hi,0)+' Hz';$('maxerror').textContent=fmt(maxErr,2)+' dB';
   renderChart(normal,sampled,lo,hi);$('result').classList.remove('hidden');
@@ -225,8 +229,24 @@ $('resetShape').addEventListener('click',resetShape);
 for(const id of ['shapeStart','shapeLow','shapeHigh','shapeEnd','gainStart','gainLow','gainHigh','gainEnd','typeLow','typeMid','typeHigh'])$(id).addEventListener('input',invalidateShape);
 $('generate').addEventListener('click',generate);
 $('upload').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',async()=>{const f=$('file').files?.[0];if(!f)return;try{const text=await f.text();$('input').value=text;sourceBaseName=sourceBase(f.name);$('status').textContent='Loaded '+f.name+'. Click Generate target curve.';$('status').className='status'}catch(e){fail('Could not load file: '+e.message)}$('file').value=''});
-$('clear').addEventListener('click',()=>{$('input').value='';$('out').value='';saved=null;sourceBaseName='';$('result').classList.add('hidden');$('status').textContent='Input cleared.';$('status').className='status'});
+function saveInput(){if(active>=0)measurements[active].text=$('input').value;}
+function selectMeasurement(index){active=index;const m=measurements[index];$('input').value=m.text;sourceBaseName=sourceBase(m.name);$('measurement').value=String(index);saved=null;$('result').classList.add('hidden');$('out').value='';$('status').textContent='Loaded '+m.name+'. Click Generate target curve.';$('status').className='status';}
+$('measurement').addEventListener('change',()=>{saveInput();selectMeasurement(Number($('measurement').value));});
+$('file').addEventListener('change',async()=>{const files=Array.from($('file').files||[]);if(!files.length)return;try{const loaded=await Promise.all(files.map(async f=>({name:f.name,text:await f.text()})));measurements=loaded;$('measurement').replaceChildren(...loaded.map((m,i)=>new Option(m.name,String(i))));$('batchPicker').classList.toggle('hidden',loaded.length<2);$('generateAll').classList.toggle('hidden',loaded.length<2);selectMeasurement(0);}catch(e){fail('Could not load file: '+e.message)}$('file').value='';});
+$('clear').addEventListener('click',()=>{measurements=[];active=-1;$('measurement').replaceChildren();$('batchPicker').classList.add('hidden');$('generateAll').classList.add('hidden');$('input').value='';$('out').value='';saved=null;sourceBaseName='';$('result').classList.add('hidden');$('status').textContent='Input cleared.';$('status').className='status'});
+// ZIP store format, with UTF-8 names and CRC32; no external dependency.
+function zipFiles(entries){
+ const enc=new TextEncoder(),chunks=[],central=[];let offset=0,centralSize=0;
+ const crc32=bytes=>{let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+ const header=n=>{const a=new Uint8Array(n),v=new DataView(a.buffer);return {a,u16:(p,x)=>v.setUint16(p,x,true),u32:(p,x)=>v.setUint32(p,x,true)};};
+ for(const entry of entries){const name=enc.encode(entry.name),data=enc.encode(entry.text),crc=crc32(data),h=header(30),c=header(46);
+ h.u32(0,0x04034b50);h.u16(4,20);h.u16(6,0x800);h.u16(12,33);h.u32(14,crc);h.u32(18,data.length);h.u32(22,data.length);h.u16(26,name.length);
+ c.u32(0,0x02014b50);c.u16(4,20);c.u16(6,20);c.u16(8,0x800);c.u16(14,33);c.u32(16,crc);c.u32(20,data.length);c.u32(24,data.length);c.u16(28,name.length);c.u32(42,offset);
+ chunks.push(h.a,name,data);central.push(c.a,name);offset+=30+name.length+data.length;centralSize+=46+name.length;}
+ const e=header(22);e.u32(0,0x06054b50);e.u16(8,entries.length);e.u16(10,entries.length);e.u32(12,centralSize);e.u32(16,offset);
+ return new Blob([...chunks,...central,e.a],{type:'application/zip'});
+}
+$('generateAll').addEventListener('click',()=>{saveInput();const entries=[],errors=[],used=new Set();for(const m of measurements){try{const result=calculate(m.text,sourceBase(m.name));const base=sourceBase(m.name);let name=base+'.targetcurve',n=2;while(used.has(name.toLowerCase()))name=base+'_'+n+++'.targetcurve';used.add(name.toLowerCase());entries.push({name,text:result.output+'\n'});}catch(e){errors.push(m.name+': '+e.message);}}if(errors.length){$('status').textContent='Batch not downloaded. Fix these measurements or settings: '+errors.join(' | ');$('status').className='status error';return;}if(!entries.length)return;const url=URL.createObjectURL(zipFiles(entries)),a=document.createElement('a');a.href=url;a.download='target_curves.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);generate();$('status').textContent='Downloaded '+entries.length+' target curves as ZIP.';$('status').className='status success';});
 $('download').addEventListener('click',()=>{if(saved)download(saved.output+'\n',exportName(saved.sourceBaseName,'target'))});
 $('downloadtxt').addEventListener('click',()=>{if(saved)download(saved.pairs,exportName(saved.sourceBaseName,'txt'))});
 $('copy').addEventListener('click',async()=>{if(!saved)return;try{await navigator.clipboard.writeText(saved.output);$('status').textContent='Copied target curve.'}catch(e){$('out').focus();$('out').select();document.execCommand('copy');$('status').textContent='Selected output for copying.'}});
