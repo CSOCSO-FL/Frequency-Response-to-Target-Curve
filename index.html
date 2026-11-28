@@ -16,7 +16,7 @@
 <h2>1. Frequency response</h2>
 <textarea id="input" spellcheck="false" placeholder="Paste REW frequency and SPL values here:&#10;15.00 70.21&#10;15.11 70.32&#10;20.00 78.5&#10;40.00 79.2&#10;80.00 75.1"></textarea>
 <div class="controls"><button id="upload">Open REW TXT files</button><input multiple type="file" id="file" accept=".txt,.csv,.dat,.frd,.targetcurve,text/plain"><button id="clear">Clear</button></div>
-<label id="batchPicker" class="hidden">Selected measurement<select id="measurement"></select></label><div class="hint">Upload one or more REW TXT files or paste frequency and SPL values. Your measurement must include the full 500–2,000 Hz range.</div>
+<div class="hint">Upload one or more REW TXT files or paste frequency and SPL values. Your measurement must include the full 500–2,000 Hz range.</div>
 <h2>2. Conversion settings</h2>
 <div class="fields">
 <label>Breakpoints per octave<select id="density"><option value="6">6</option><option value="18" selected>18</option><option value="36">36</option></select></label>
@@ -29,8 +29,9 @@
 <p class="hint">These controls reshape the normalized frequency response by adding dB adjustments, especially for adjusting the high-frequency roll-off. Feel free to experiment, but I recommend leaving the low frequencies unchanged for now. I use this section to give my speakers more treble roll-off. As a starting point, try setting <b>High transition to −0.5 dB</b> and <b>Treble / end to −3 dB</b>. Also try <b>Curved</b> treble transition.</p>
 <div class="shape-grid"><div class="shape-card"><b>Bass / start</b><label>Frequency (Hz)<input id="shapeStart" type="number" min="0.01" step="any" value="20"></label><label>Adjustment (dB)<input id="gainStart" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>Low transition</b><label>Frequency (Hz)<input id="shapeLow" type="number" min="0.01" step="any" value="1000"></label><label>Adjustment (dB)<input id="gainLow" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>High transition</b><label>Frequency (Hz)<input id="shapeHigh" type="number" min="0.01" step="any" value="4000"></label><label>Adjustment (dB)<input id="gainHigh" type="number" step="0.5" value="0"></label></div><div class="shape-card"><b>Treble / end</b><label>Frequency (Hz)<input id="shapeEnd" type="number" min="0.01" step="any" value="20000"></label><label>Adjustment (dB)<input id="gainEnd" type="number" step="0.5" value="0"></label></div></div><div class="fields shape-selectors" style="margin-top:12px"><label>Bass transition<select id="typeLow"><option value="log">Log-linear</option><option value="curved" selected>Curved</option><option value="linear">Linear</option><option value="cosine">Cosine</option></select></label><label>Midrange transition<select id="typeMid"><option value="log">Log-linear</option><option value="curved">Curved</option><option value="linear" selected>Linear</option><option value="cosine">Cosine</option></select></label><label>Treble transition<select id="typeHigh"><option value="log">Log-linear</option><option value="curved">Curved</option><option value="linear" selected>Linear</option><option value="cosine">Cosine</option></select></label></div><p class="hint">Adjustments below the Start frequency and above the End frequency stay at the entered dB values, within your selected output range.</p>
 <div class="controls"><button id="resetShape">Reset shaping to neutral</button></div>
-<div class="controls"><button class="primary" id="generate">Generate target curve</button><button id="generateAll" class="hidden" disabled>Download all (ZIP)</button></div>
+<div class="controls"><button class="primary" id="generate">Generate target curve</button></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
+<label id="batchPicker" class="hidden">Selected measurement<select id="measurement"></select></label>
 <div id="result" class="hidden">
 <h2>4. Original vs. adjusted target</h2>
 <div class="stats"><div class="stat"><b id="avg">–</b><span>500–2,000 Hz average SPL</span></div><div class="stat"><b id="points">–</b><span>Generated breakpoints</span></div><div class="stat"><b id="range">–</b><span>Output frequency range</span></div><div class="stat"><b id="maxerror">–</b><span>Max sampling deviation*</span></div></div>
@@ -39,7 +40,7 @@
 <div class="hint">*Sampling deviation shows how closely the breakpoints follow the adjusted response. More breakpoints can capture finer detail.</div>
 <h2>5. Dirac target curve output</h2>
 <textarea id="out" spellcheck="false" readonly></textarea>
-<div class="controls"><button id="download">Download .targetcurve</button><button id="copy">Copy output</button><button id="downloadtxt">Download frequency/dB TXT</button></div>
+<div class="controls"><button id="download">Download .targetcurve</button><button id="generateAll" class="hidden" disabled>Download all (ZIP)</button></div>
 </div>
 <hr><p class="hint">All processing runs locally in your browser.</p>
 </main>
@@ -257,8 +258,6 @@ function zipFiles(entries){
 }
 $('generateAll').addEventListener('click',()=>{const entries=[],used=new Set();if(!measurements.length||measurements.some(m=>!m.result))return;for(const m of measurements){const base=sourceBase(m.name);let name=base+'.targetcurve',n=2;while(used.has(name.toLowerCase()))name=base+'_'+(n++)+'.targetcurve';used.add(name.toLowerCase());entries.push({name,text:m.result.output+'\n'});}const url=URL.createObjectURL(zipFiles(entries)),a=document.createElement('a');a.href=url;a.download='target_curves.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Downloaded '+entries.length+' previously generated target curves as ZIP.';$('status').className='status success';if(dirty)invalidateShape();});
 $('download').addEventListener('click',()=>{if(saved)download(saved.output+'\n',exportName(saved.sourceBaseName,'target'))});
-$('downloadtxt').addEventListener('click',()=>{if(saved)download(saved.pairs,exportName(saved.sourceBaseName,'txt'))});
-$('copy').addEventListener('click',async()=>{if(!saved)return;try{await navigator.clipboard.writeText(saved.output);$('status').textContent='Copied target curve.'}catch(e){$('out').focus();$('out').select();document.execCommand('copy');$('status').textContent='Selected output for copying.'}});
 for(const id of ['density','minf','maxf','precision'])$(id).addEventListener('change',invalidateShape);
 $('input').addEventListener('input',invalidateShape);
 </script>
