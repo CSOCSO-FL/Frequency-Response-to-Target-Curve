@@ -13,7 +13,7 @@ Convert REW measurements into Dirac target curves based on the natural response 
 ## 2. Measure your speakers
 
 1. Open the REW measurement window and select **From file** under Playback.
-2. Load the corresponding WAV sweep file and name the measurement (FL, FR, C, SL, SR, etc.).
+2. Load the `1MMeasSweep_0_to_24000_-12_dBFS_48k_Float_L_refR.wav` WAV sweep file and name the measurement (FL, FR, C, SL, SR, etc.).
 3. Adjust your AVR volume so that the measurement is approximately **75 dB SPL**. Reference volume (0 dB master volume) may be appropriate, but start lower and increase as needed.
 4. Click **Start** in REW, then play the corresponding MP4 file from the extracted files. For example, `1M_0_to_24000_48k_FL.mp4` for the front left speaker.
 5. Repeat for all speakers you have.
