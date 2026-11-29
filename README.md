@@ -91,23 +91,43 @@ Uploaded filenames are preserved in downloads. Everything runs locally in your b
 
 ## 9. Optional: EQ the lower bass
 
-Select your generated dB average and select EQ
+If you want to adjust the lower-frequency response before creating your Dirac target curves, you can use REW's EQ tool to generate a predicted response.
+
+### Step 1: Open the EQ window
+
+Select the dB-averaged measurement you created earlier (for example, **FLFR**), then click **EQ** in REW.
 
 <img width="838" height="493" alt="image" src="https://github.com/user-attachments/assets/80b598af-a155-4af9-8d87-3573374f8690" />
 
+### Step 2: Set up the equalizer and target
+
+- Select **miniDSP** and **2x4HD** as the equalizer.
+- Set **Speaker type** to **None**.
+- Enable **Room Curve**.
+- Click **Calculate target level from response** before adjusting the room curve.
+
 <img width="860" height="480" alt="image" src="https://github.com/user-attachments/assets/508104c6-178e-4fa2-b960-de96524b8dfe" />
 
-Select miniDSP and 2x4HD
-Speaker type none
-room curve on and we will play with some of those numbers but first click Calculate target level from response
+### Step 3: Customize your bass response
 
-The room curve you gonna EQ to is entirely up to you:
+Adjust the room curve settings to your preference. The amount of bass boost and the shape of the curve are entirely up to you.
+
 <img width="929" height="351" alt="image" src="https://github.com/user-attachments/assets/8ea6ec14-2357-453c-9a7c-7b7ad45691bb" />
 
-Lastly change the Range to 20 to 200 or 500. Its up to you. Cope the rest of the settings!
-Hit Match Response to Range
-Once done select Generate measurement from predicted.
-Look at the predicted measurements in REW, Rename it (FL FR EQ) and export that and load it up in the Tool and convert it into a target curve
+### Step 4: Generate the predicted response
+
+1. Under **Filter Tasks**, set the **Match Range** to **20–200 Hz**, or **20–500 Hz** if you want to extend the EQ higher.
+2. Copy the remaining settings shown in the screenshot below.
+3. Click **Match response to target**.
+4. Once REW has calculated the filters, select **Generate measurement from predicted**.
 
 <img width="805" height="475" alt="image" src="https://github.com/user-attachments/assets/053f07e2-cf66-43aa-9e89-bf909256cc10" />
 
+### Step 5: Convert the predicted response into a Dirac target curve
+
+1. Review the newly generated predicted measurement in REW.
+2. Rename it so you can easily distinguish it from the original measurement (for example, **FLFR EQ**).
+3. Export it as a TXT file using the same settings described in Step 5 of this guide.
+4. Upload the TXT file into the target curve generator, generate the new target curve, and import it into the corresponding speaker group in Dirac Live.
+
+The miniDSP equalizer is used here only to generate the predicted frequency response in REW. You do not need a physical miniDSP or to export and apply the calculated PEQ filters separately for this workflow.
