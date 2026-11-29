@@ -104,4 +104,10 @@ room curve on and we will play with some of those numbers but first click Calcul
 The room curve you gonna EQ to is entirely up to you:
 <img width="929" height="351" alt="image" src="https://github.com/user-attachments/assets/8ea6ec14-2357-453c-9a7c-7b7ad45691bb" />
 
-Once done 
+Lastly change the Range to 20 to 200 or 500. Its up to you. Cope the rest of the settings!
+Hit Match Response to Range
+Once done select Generate measurement from predicted.
+Look at the predicted measurements in REW, Rename it (FL FR EQ) and export that and load it up in the Tool and convert it into a target curve
+
+<img width="805" height="475" alt="image" src="https://github.com/user-attachments/assets/053f07e2-cf66-43aa-9e89-bf909256cc10" />
+
