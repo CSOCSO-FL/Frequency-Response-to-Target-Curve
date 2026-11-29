@@ -79,7 +79,6 @@ For additional treble roll-off, try:
 
 - **High transition:** −1 dB
 - **Treble / end:** −3 dB
-- **Treble transition:** Curved
 - **Bass adjustments:** 0 dB for now
 
 These are only starting points. Adjust them to your preference.
@@ -89,3 +88,20 @@ Click **Generate target curve** again and compare the original and shaped curves
 The graph stays visible while you edit. Click **Generate** to apply changes or **Reset shaping to neutral** to remove them.
 
 Uploaded filenames are preserved in downloads. Everything runs locally in your browser. Nothing needs to be installed to use the tool. No biquad conversion or separate curve-combining tool is needed for this workflow.
+
+## 9. Optional: EQ the lower bass
+
+Select your generated dB average and select EQ
+
+<img width="838" height="493" alt="image" src="https://github.com/user-attachments/assets/80b598af-a155-4af9-8d87-3573374f8690" />
+
+<img width="860" height="480" alt="image" src="https://github.com/user-attachments/assets/508104c6-178e-4fa2-b960-de96524b8dfe" />
+
+Select miniDSP and 2x4HD
+Speaker type none
+room curve on and we will play with some of those numbers but first click Calculate target level from response
+
+The room curve you gonna EQ to is entirely up to you:
+<img width="929" height="351" alt="image" src="https://github.com/user-attachments/assets/8ea6ec14-2357-453c-9a7c-7b7ad45691bb" />
+
+Once done 
