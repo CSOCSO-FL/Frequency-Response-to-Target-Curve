@@ -18,9 +18,11 @@ Convert REW measurements into Dirac target curves based on the natural response 
 4. Click **Start** in REW, then play the corresponding MP4 file from the extracted files. For example, `1M_0_to_24000_48k_FL.mp4` for the front left speaker.
 5. Repeat for all speakers you have.
 
+6. <img width="1284" height="973" alt="image" src="https://github.com/user-attachments/assets/a1df673f-c2cb-4aff-8bc9-1968bb4de7c3" />
+
+
 HDMI audio passthrough may need to be enabled on your playback device. Make sure the correct speaker is playing the sweep.
 
-<!-- Screenshot: images/rew-measurement.png -->
 
 ## 3. Level-align your measurements
 
@@ -33,7 +35,8 @@ HDMI audio passthrough may need to be enabled on your playback device. Make sure
 
 This adjusts the measurement data in REW, not the speaker levels on the AVR.
 
-<!-- Screenshot: images/rew-level-alignment.png -->
+<img width="1507" height="891" alt="image" src="https://github.com/user-attachments/assets/a3dd91fb-bd16-4d66-ac00-fdcf9b419070" />
+
 
 ## 4. Average your speaker pairs
 
@@ -41,26 +44,14 @@ In the All SPL tab, select only FL and FR, then click **Actions → dB average**
 
 Repeat for SL and SR (SLSR), surround backs, and each applicable pair of Atmos speakers. Individual speakers such as the center channel do not need to be averaged.
 
-<!-- Screenshot: images/rew-speaker-average.png -->
+<img width="1578" height="910" alt="image" src="https://github.com/user-attachments/assets/d9fb2361-a17a-49fc-a5b1-7b7f3020d656" />
+
 
 ## 5. Export your measurements from REW
 
-Select the measurements needed for your Dirac speaker groups and click **Actions → Export as txt**.
+Select File > Export > Export all measurements as txt
 
-| Setting | Value |
-| --- | --- |
-| Range | Use range of measurement |
-| Resolution | Use resolution of measurement |
-| Custom smoothing | 1/6 octave or Psychoacoustic |
-| Number format | REW export format |
-| File separation | Separate file for each measurement |
-| File extension | .txt |
-| Export units | SPL |
-| Text delimiter | Space |
-| Do not include comments or headers | Checked |
-| Do not include phase | Checked |
-
-<!-- Screenshot: images/rew-export.png -->
+<img width="1083" height="1068" alt="image" src="https://github.com/user-attachments/assets/2c17a1ab-672f-4b7f-b442-f2f386ebcd4d" />
 
 ## 6. Generate your target curves
 
